@@ -1,43 +1,53 @@
-# Day 4 – Lab 4: Assessment Questions & Extension Summary
+# Troubleshoot, Secure, and Automate Infrastructure as Code (IaC)
 
-## Part D: Lab Assessment Questions
+![Broken CI](https://github.com)
+![IaC Check](https://github.com)
 
-### 35. What is the purpose of `actions/checkout`?
-It clones (downloads) your GitHub repository's files onto the temporary GitHub Actions runner so subsequent workflow steps can read and execute your code and tests.
+This repository contains the practical deliverables for **Day 4 – Lab 4 (Cloud DevOps & Platform Engineering)**. It demonstrates systematic CI/CD pipeline debugging, secure secret management with GitHub Actions, and automated Infrastructure as Code (IaC) provisioning using Terraform.
 
-### 36. What happens when the runner label is incorrect?
-GitHub Actions cannot find a matching runner environment to execute the job, leaving the workflow stuck in a **Queued** state until it times out or is manually canceled.
+## Repository Structure
 
-### 37. Why is YAML indentation important?
-YAML uses spaces to define hierarchy and parent-child relationships; incorrect indentation breaks the file structure and causes GitHub Actions to reject the workflow with a syntax error before running.
+```text
+devops-lab-4/
+├── .github/workflows/
+│   ├── broken.yml           # Debugged Python unit-test CI workflow
+│   └── iac.yml              # Automated Terraform formatting, validation, plan & apply workflow
+├── infra/
+│   └── main.tf              # Terraform Local Provider configuration generating app config
+├── app.py                   # Python application module
+├── test_app.py              # Unit test suite for app.py
+├── troubleshooting-log.md   # Six-step root-cause analysis and fix log for Broken CI
+└── lab4-assessment.md       # Lab 4 assessment answers and pipeline explanation
+```
 
-### 38. What is the difference between `terraform plan` and `terraform apply`?
-`terraform plan` creates an execution preview showing what resources will be added, changed, or destroyed without modifying anything, while `terraform apply` actually executes those changes.
+## Key Components
 
-### 39. Why should we use GitHub Secrets?
-GitHub Secrets encrypt sensitive values (such as API keys, tokens, and passwords) outside of source control so credentials are never exposed in Git history or to unauthorized users.
+### 1. CI Pipeline Troubleshooting (`broken.yml`)
+Applied a structured six-step troubleshooting method (Identify, Reproduce, Read Logs, Isolate, Fix, Verify & Document) to resolve four intentional CI errors:
+- **YAML Indentation:** Aligned step blocks properly under `steps`.
+- **Runner Label:** Corrected `ubuntu-lastest` to `ubuntu-latest`.
+- **Repository Checkout:** Added `actions/checkout@v5` so runner jobs can access repository files.
+- **Test Target:** Updated the test command from `test_ap.py` to `test_app.py`.
 
-### 40. How do we access a GitHub Secret inside a workflow?
-Using the `${{ secrets.SECRET_NAME }}` expression (for example, `${{ secrets.DEMO_API_KEY }}`), typically mapped into a step's `env:` block.
+### 2. Secure Secrets Management
+- Configured `DEMO_API_KEY` as an encrypted **GitHub Repository Secret** rather than hard-coding credentials in source control.
+- Passed the secret into workflow steps via `${{ secrets.DEMO_API_KEY }}` and verified injection without exposing the raw value in logs.
 
-### 41. What does `terraform init` do?
-It initializes the Terraform working directory, configures the backend, and downloads the required provider plugins (such as `hashicorp/local`).
+### 3. Automated Infrastructure as Code (`infra/main.tf` & `iac.yml`)
+- Uses the **Terraform Local Provider** (`hashicorp/local`) to declaratively generate environment configuration files (`config-dev.txt`) with configurable `environment` and `replicas` variables.
+- Automatically executes `terraform fmt -check`, `terraform init`, `terraform validate`, `terraform plan`, and `terraform apply -auto-approve` on changes to `infra/**`.
 
-### 42. What is Terraform State?
-Terraform State (`terraform.tfstate`) is a record mapping your Terraform configuration blocks to the real-world resources that Terraform has created and manages.
+## Running Locally
 
-### 43. Why is remote state important in production?
-GitHub-hosted runners are temporary and destroyed after every job. Storing state in a persistent remote backend (like AWS S3, Azure Storage, or Google Cloud Storage) with state locking ensures future runs know what infrastructure already exists and prevents concurrent runs from corrupting state.
+**Run Python Unit Tests:**
+```bash
+python -m unittest test_app.py
+```
 
-### 44. Why should we not print secrets in GitHub Actions logs?
-Workflow logs are visible to repository collaborators and stored in run history; printing a secret exposes sensitive credentials even if log masking is attempted.
-
----
-
-## Practical Extension Challenge 4: End-to-End Pipeline Explanation
-
-1. **Code Commit & Push**: A developer modifies `infra/main.tf` or `.github/workflows/iac.yml` and pushes the commit to the `main` branch on GitHub.
-2. **Workflow Trigger**: GitHub Actions detects the file path change matching `on.push.paths` (`infra/**` or `.github/workflows/iac.yml`) and provisions a fresh `ubuntu-latest` virtual runner.
-3. **Repository & Tool Setup**: `actions/checkout@v5` downloads the repository files onto the runner, and `hashicorp/setup-terraform@v3` installs the Terraform CLI.
-4. **Validation & Provisioning**: Working inside the `infra/` directory, Terraform verifies code style (`fmt -check`), downloads the Local Provider (`init`), checks syntax (`validate`), previews resource creation (`plan`), and writes `config-staging.txt` (`apply -auto-approve`).
-5. **Verification & Secret Injection**: The runner prints the generated configuration file (`cat config-staging.txt`) to verify the output and securely injects `secrets.DEMO_API_KEY` into an environment variable to check its character length without exposing the secret value in the logs.
+**Run Terraform Configuration:**
+```bash
+cd infra
+terraform init
+terraform plan
+terraform apply
+```
