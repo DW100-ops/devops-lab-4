@@ -10,5 +10,5 @@ jobs:
           python-version: "3.12"
       - name: Run tests
         run: python -m unittest test_ap.py
-        - name: Say done
-          run: echo "done"
+      - name: Say done
+        run: echo "done"
